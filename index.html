@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JbSFinder — Tablero de Vacantes</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-soft: #eef2f6;
+      --text: #0f172a;
+      --muted: #64748b;
+      --subtle: #94a3b8;
+      --blue-900: #1e3a8a;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-100: #dbeafe;
+      --blue-50: #eff6ff;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header compacto azul minimalista */
+    .header {
+      background: linear-gradient(90deg, var(--blue-900), var(--blue-700));
+      color: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 440px;
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.13);
+      color: #ffffff;
+      padding: 0 28px 0 11px;
+      font-size: 13px;
+      outline: none;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .search-wrap input::placeholder {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .search-wrap input:focus {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      font-size: 15px;
+      display: none;
+      line-height: 1;
+    }
+
+    .search-clear.visible {
+      display: block;
+    }
+
+    .header-meta {
+      margin-left: auto;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+    }
+
+    /* Contenedor principal compacto */
+    .container {
+      max-width: 1120px;
+      margin: 14px auto 32px;
+      padding: 0 16px;
+    }
+
+    /* Barra horizontal única de filtros y pestañas */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 2px;
+      border-radius: 6px;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--blue-700);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+    }
+
+    .filter-select {
+      height: 28px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      padding: 0 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-select:focus {
+      border-color: var(--blue-600);
+    }
+
+    .sgmm-btn {
+      height: 28px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .sgmm-btn:hover {
+      border-color: var(--blue-600);
+      color: var(--blue-700);
+    }
+
+    .sgmm-btn.active {
+      background: var(--blue-50);
+      border-color: var(--blue-600);
+      color: var(--blue-700);
+      font-weight: 600;
+    }
+
+    .controls-right {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--blue-600);
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: inline;
+    }
+
+    .clear-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Lista compacta minimalista */
+    .list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .job-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      transition: background 0.1s ease;
+    }
+
+    .job-row:last-child {
+      border-bottom: none;
+    }
+
+    .job-row:hover {
+      background: #f8fbff;
+    }
+
+    .job-row.is-applied {
+      background: #f7fdf9;
+    }
+
+    .job-main {
+      min-width: 0;
+    }
+
+    .job-line-1 {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .job-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .job-title:hover {
+      color: var(--blue-600);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pill-blue {
+      background: var(--blue-50);
+      color: var(--blue-700);
+    }
+
+    .pill-sgmm {
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+    }
+
+    .pill-neutral {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .pill-salary {
+      background: #f0f9ff;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    .job-line-2 {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .company-name {
+      color: #334155;
+      font-weight: 500;
+    }
+
+    .sep {
+      color: #cbd5e1;
+    }
+
+    .kw-tag {
+      font-size: 11px;
+      color: var(--blue-700);
+      background: var(--blue-50);
+      padding: 0 6px;
+      border-radius: 4px;
+    }
+
+    /* Acciones compactas a la derecha */
+    .job-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .date-text {
+      font-size: 11.5px;
+      color: var(--subtle);
+      min-width: 54px;
+      text-align: right;
+      margin-right: 2px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: all 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: #cbd5e1;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .icon-btn.saved {
+      border-color: var(--blue-600);
+      background: var(--blue-50);
+      color: var(--blue-600);
+    }
+
+    .icon-btn.applied {
+      border-color: var(--emerald-700);
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+    }
+
+    .open-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 6px;
+      background: var(--blue-600);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .open-btn:hover {
+      background: var(--blue-700);
+    }
+
+    .empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .header-inner {
+        flex-wrap: wrap;
+      }
+      .header-meta {
+        display: none;
+      }
+      .search-wrap {
+        max-width: none;
+        order: 3;
+        flex-basis: 100%;
+      }
+      .divider {
+        display: none;
+      }
+      .job-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .job-actions {
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="#top" onclick="resetFilters(); return false;">
+        <span class="brand-dot">JF</span>
+        <span>JbSFinder</span>
+      </a>
+
+      <div class="search-wrap">
+        <input id="searchInput" type="text" placeholder="Buscar puesto, empresa, tecnología o zona..." autocomplete="off" />
+        <button id="clearSearchBtn" class="search-clear" aria-label="Limpiar">&times;</button>
+      </div>
+
+      <div class="header-meta" id="headerMeta"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <div class="tabs" id="statusTabs">
+        <button class="tab-btn active" data-tab="all">Todas</button>
+        <button class="tab-btn" data-tab="saved">Guardadas</button>
+        <button class="tab-btn" data-tab="applied">Postuladas</button>
+        <button class="tab-btn" data-tab="hidden">Ocultas</button>
+      </div>
+
+      <span class="divider"></span>
+
+      <select id="sourceSelect" class="filter-select" aria-label="Portal"></select>
+      <select id="zoneSelect" class="filter-select" aria-label="Zona"></select>
+      <select id="keywordSelect" class="filter-select" aria-label="Palabra clave"></select>
+
+      <button id="sgmmBtn" class="sgmm-btn" type="button" title="Filtrar solo vacantes con SGMM">★ Solo con SGMM</button>
+
+      <div class="controls-right">
+        <span class="count-label" id="resultsCount">0</span>
+        <button id="clearBtn" class="clear-btn" type="button">Limpiar</button>
+        <button id="exportCsvBtn" class="sgmm-btn" type="button" title="Descargar resultados visibles en CSV">↓ CSV</button>
+        <select id="sortSelect" class="filter-select" aria-label="Ordenar">
+          <option value="recent">Recientes</option>
+          <option value="sgmm">SGMM primero</option>
+          <option value="company">Empresa A–Z</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="list" id="listContainer"></section>
+  </main>
+
+  <script id="jobs-data" type="application/json">{"generatedAt":"2026-12-28T19:28:17.598Z","badgeText":"Demo interactiva (datos de muestra)","total":14,"jobs":[{"id":101,"source":"occ","sourceLabel":"OCCMundial","sourceDetail":"occ-imap","title":"QA Automation Engineer (Playwright / TypeScript)","company":"FinTech Nova México","location":"Benito Juárez, Ciudad de México (Híbrido)","modality":"Híbrido","salary":"$45,000 - $58,000 MXN","url":"https://www.occ.com.mx/empleos/en-mexico/","matchedKeywords":["QA","QA Automation","Playwright"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-28T17:28:17.594Z","publishedAt":"2026-12-28T17:28:17.591Z"},{"id":102,"source":"linkedin","sourceLabel":"LinkedIn","sourceDetail":"linkedin-imap","title":"SDET / QA Automation Mobile (Appium + Playwright)","company":"Kavak Tech","location":"Miguel Hidalgo, CDMX (Híbrido)","modality":"Híbrido","salary":"$50,000 - $65,000 MXN","url":"https://www.linkedin.com/jobs/","matchedKeywords":["QA","QA Automation","Playwright","Appium"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-28T14:28:17.594Z","publishedAt":"2026-12-28T14:28:17.594Z"},{"id":103,"source":"indeed","sourceLabel":"Indeed","sourceDetail":"indeed-imap","title":"Ingeniero de Automatización QA — 100% Remoto","company":"CloudPay LATAM","location":"México (Remoto)","modality":"Remoto","salary":"$42,000 - $52,000 MXN","url":"https://mx.indeed.com/","matchedKeywords":["QA","Automatización"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-28T10:28:17.594Z","publishedAt":"2026-12-28T10:28:17.594Z"},{"id":104,"source":"occ","sourceLabel":"OCCMundial","sourceDetail":"occ-imap","title":"Desarrollador Jr Full Stack (TypeScript / Node.js)","company":"Nube Retail Digital","location":"Cuajimalpa, Santa Fe, CDMX (Híbrido)","modality":"Híbrido","salary":"$28,000 - $36,000 MXN","url":"https://www.occ.com.mx/empleos/en-mexico/","matchedKeywords":["Desarrollador Jr"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-28T05:28:17.594Z","publishedAt":"2026-12-28T05:28:17.594Z"},{"id":105,"source":"adzuna","sourceLabel":"Adzuna","sourceDetail":"adzuna-mx","title":"QA / Dev Automation Engineer","company":"Sequoia Connect","location":"Álvaro Obregón, Ciudad de México","modality":"","salary":"$38,000 - $46,000 MXN","url":"https://www.adzuna.com.mx/","matchedKeywords":["QA","Automatización"],"preferredMatches":[],"firstSeenAt":"2026-12-28T01:28:17.594Z","publishedAt":"2026-12-28T01:28:17.594Z"},{"id":106,"source":"serpapi","sourceLabel":"Google Jobs","sourceDetail":"serpapi-google-jobs (Google Jobs)","title":"QA Automation Playwright — Banca Digital","company":"Openbank México","location":"Álvaro Obregón, CDMX (Híbrido)","modality":"Híbrido","salary":"$48,000 - $60,000 MXN","url":"https://www.google.com/search?q=empleos+qa+automation+cdmx","matchedKeywords":["QA","QA Automation","Playwright"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-27T21:28:17.594Z","publishedAt":"2026-12-27T21:28:17.594Z"},{"id":107,"source":"linkedin","sourceLabel":"LinkedIn","sourceDetail":"linkedin-imap","title":"QA Engineer (Mobile Appium) — Remote Work","company":"BairesDev","location":"México (En remoto)","modality":"Remoto","salary":"$3,200 - $4,200 USD / mes","url":"https://www.linkedin.com/jobs/","matchedKeywords":["QA","Appium"],"preferredMatches":[],"firstSeenAt":"2026-12-27T13:28:17.594Z","publishedAt":"2026-12-27T13:28:17.594Z"},{"id":108,"source":"computrabajo","sourceLabel":"Computrabajo","sourceDetail":"computrabajo-imap","title":"Desarrollador Junior / QA Tester","company":"Grupo Logístico Polaris","location":"Benito Juárez, CDMX (Presencial)","modality":"Presencial","salary":"$24,000 - $30,000 MXN","url":"https://mx.computrabajo.com/","matchedKeywords":["Desarrollador Junior","QA","Playwright"],"preferredMatches":[],"firstSeenAt":"2026-12-27T03:28:17.594Z","publishedAt":"2026-12-27T03:28:17.594Z"},{"id":109,"source":"indeed","sourceLabel":"Indeed","sourceDetail":"indeed-imap","title":"QA Automation Engineer (Web & API)","company":"adlytics GmbH","location":"Benito Juárez, CDMX (Híbrido)","modality":"Híbrido","salary":"$44,000 - $54,000 MXN","url":"https://mx.indeed.com/","matchedKeywords":["QA","QA Automation","Playwright"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-26T15:28:17.594Z","publishedAt":"2026-12-26T15:28:17.594Z"},{"id":110,"source":"occ","sourceLabel":"OCCMundial","sourceDetail":"occ-imap","title":"Especialista QA Automatización Appium","company":"Aseguradora Horizonte MX","location":"Cuajimalpa, CDMX (Híbrido)","modality":"Híbrido","salary":"$40,000 - $48,000 MXN","url":"https://www.occ.com.mx/empleos/en-mexico/","matchedKeywords":["QA","Automatización","Appium"],"preferredMatches":["SGMM"],"firstSeenAt":"2026-12-25T15:28:17.594Z","publishedAt":"2026-12-25T15:28:17.594Z"},{"id":111,"source":"adzuna","sourceLabel":"Adzuna","sourceDetail":"adzuna-mx","title":"Developer Jr TypeScript / React","company":"Soluciones Digitales Polanco","location":"Miguel Hidalgo, Ciudad de México","modality":"","salary":"$26,000 - $34,000 MXN","url":"https://www.adzuna.com.mx/","matchedKeywords":["Developer Jr"],"preferredMatches":[],"firstSeenAt":"2026-12-24T19:28:17.594Z","publishedAt":"2026-12-24T19:28:17.594Z"},{"id":112,"source":"linkedin","sourceLabel":"LinkedIn","sourceDetail":"linkedin-imap","title":"Automation Engineer (QA & Software)","company":"Jobgether","location":"México (En remoto)","modality":"Remoto","salary":null,"url":"https://www.linkedin.com/jobs/","matchedKeywords":["QA"],"preferredMatches":[],"firstSeenAt":"2026-12-23T19:28:17.594Z","publishedAt":"2026-12-23T19:28:17.594Z"},{"id":113,"source":"computrabajo","sourceLabel":"Computrabajo","sourceDetail":"computrabajo-imap","title":"Analista QA — Automatización Web","company":"Comercio Electrónico Sur","location":"Álvaro Obregón, CDMX (Presencial)","modality":"Presencial","salary":"$30,000 - $35,000 MXN","url":"https://mx.computrabajo.com/","matchedKeywords":["QA","Automatización","Playwright"],"preferredMatches":[],"firstSeenAt":"2026-12-22T19:28:17.594Z","publishedAt":"2026-12-22T19:28:17.594Z"},{"id":114,"source":"serpapi","sourceLabel":"Google Jobs","sourceDetail":"serpapi-google-jobs (Google Jobs)","title":"Programador Jr. de Automatización","company":"TechOps México","location":"Miguel Hidalgo, CDMX (Remoto)","modality":"Remoto","salary":"$25,000 - $32,000 MXN","url":"https://www.google.com/search?q=empleos+desarrollador+jr+cdmx","matchedKeywords":["Automatización","Desarrollador Jr"],"preferredMatches":[],"firstSeenAt":"2026-12-21T19:28:17.594Z","publishedAt":"2026-12-21T19:28:17.594Z"}]}</script>
+  <script>
+    const DATA = JSON.parse(document.getElementById('jobs-data').textContent);
+    const STORAGE_KEY = 'jbsfinder_board_state_v1';
+
+    const state = {
+      query: '',
+      source: '',
+      zone: '',
+      keyword: '',
+      onlySgmm: false,
+      tab: 'all',
+      sort: 'recent',
+    };
+
+    function loadFlags() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            saved: new Set(parsed.saved || []),
+            applied: new Set(parsed.applied || []),
+            hidden: new Set(parsed.hidden || []),
+          };
+        }
+      } catch {}
+      return { saved: new Set(), applied: new Set(), hidden: new Set() };
+    }
+
+    const flags = loadFlags();
+
+    function saveFlags() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            saved: [...flags.saved],
+            applied: [...flags.applied],
+            hidden: [...flags.hidden],
+          }),
+        );
+      } catch {}
+    }
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function norm(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function shortDate(iso) {
+      if (!iso) return '';
+      const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
+      if (days <= 0) return 'Hoy';
+      if (days === 1) return 'Ayer';
+      if (days < 7) return days + 'd';
+      return new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+    }
+
+    const ZONES = [
+      { id: 'remoto', label: 'Remoto', match: (j) => j.modality === 'Remoto' || norm(j.location).includes('remoto') },
+      { id: 'cuajimalpa', label: 'Cuajimalpa', match: (j) => norm(j.location).includes('cuajimalpa') },
+      { id: 'alvaro', label: 'Álvaro Obregón', match: (j) => norm(j.location).includes('alvaro obregon') },
+      { id: 'benito', label: 'Benito Juárez', match: (j) => norm(j.location).includes('benito juarez') },
+      { id: 'miguel', label: 'Miguel Hidalgo', match: (j) => norm(j.location).includes('miguel hidalgo') },
+    ];
+
+    function populateSelects() {
+      const sourceCounts = new Map();
+      const kwCounts = new Map();
+      for (const j of DATA.jobs) {
+        const prev = sourceCounts.get(j.source) || { label: j.sourceLabel, count: 0 };
+        prev.count += 1;
+        sourceCounts.set(j.source, prev);
+        for (const kw of j.matchedKeywords) {
+          kwCounts.set(kw, (kwCounts.get(kw) || 0) + 1);
+        }
+      }
+
+      document.getElementById('sourceSelect').innerHTML =
+        '<option value="">Portal: Todos</option>' +
+        [...sourceCounts.entries()]
+          .sort((a, b) => b[1].count - a[1].count)
+          .map(([k, info]) => '<option value="' + esc(k) + '">' + esc(info.label) + ' (' + info.count + ')</option>')
+          .join('');
+
+      document.getElementById('zoneSelect').innerHTML =
+        '<option value="">Zona: Todas</option>' +
+        ZONES.map((z) => {
+          const c = DATA.jobs.filter(z.match).length;
+          return '<option value="' + z.id + '">' + esc(z.label) + ' (' + c + ')</option>';
+        }).join('');
+
+      document.getElementById('keywordSelect').innerHTML =
+        '<option value="">Keyword: Todas</option>' +
+        [...kwCounts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([kw, c]) => '<option value="' + esc(kw) + '">' + esc(kw) + ' (' + c + ')</option>')
+          .join('');
+    }
+
+    function filterJobs() {
+      const q = norm(state.query);
+      return DATA.jobs.filter((job) => {
+        const isHidden = flags.hidden.has(job.id);
+        if (state.tab === 'hidden') {
+          if (!isHidden) return false;
+        } else {
+          if (isHidden) return false;
+          if (state.tab === 'saved' && !flags.saved.has(job.id)) return false;
+          if (state.tab === 'applied' && !flags.applied.has(job.id)) return false;
+        }
+
+        if (state.onlySgmm && job.preferredMatches.length === 0) return false;
+        if (state.source && job.source !== state.source) return false;
+        if (state.keyword && !job.matchedKeywords.includes(state.keyword)) return false;
+
+        if (state.zone) {
+          const def = ZONES.find((z) => z.id === state.zone);
+          if (def && !def.match(job)) return false;
+        }
+
+        if (q) {
+          const hay = norm(
+            [job.title, job.company, job.location, job.sourceLabel, job.matchedKeywords.join(' '), job.preferredMatches.join(' ')].join(' '),
+          );
+          if (!hay.includes(q)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function render() {
+      const jobs = filterJobs();
+
+      jobs.sort((a, b) => {
+        if (state.sort === 'sgmm') {
+          const d = b.preferredMatches.length - a.preferredMatches.length;
+          if (d !== 0) return d;
+        }
+        if (state.sort === 'company') {
+          return a.company.localeCompare(b.company, 'es');
+        }
+        return Date.parse(b.firstSeenAt) - Date.parse(a.firstSeenAt);
+      });
+
+      const visibleAll = DATA.jobs.filter((j) => !flags.hidden.has(j.id)).length;
+      const savedCount = DATA.jobs.filter((j) => !flags.hidden.has(j.id) && flags.saved.has(j.id)).length;
+      const appliedCount = DATA.jobs.filter((j) => !flags.hidden.has(j.id) && flags.applied.has(j.id)).length;
+      const hiddenCount = DATA.jobs.filter((j) => flags.hidden.has(j.id)).length;
+
+      document.querySelectorAll('#statusTabs .tab-btn').forEach((btn) => {
+        const t = btn.dataset.tab;
+        btn.classList.toggle('active', state.tab === t);
+        if (t === 'all') btn.textContent = 'Todas (' + visibleAll + ')';
+        if (t === 'saved') btn.textContent = 'Guardadas (' + savedCount + ')';
+        if (t === 'applied') btn.textContent = 'Postuladas (' + appliedCount + ')';
+        if (t === 'hidden') btn.textContent = 'Ocultas (' + hiddenCount + ')';
+      });
+
+      document.getElementById('resultsCount').textContent =
+        jobs.length === 1 ? '1 vacante' : jobs.length + ' vacantes';
+
+      const dirty = Boolean(state.query || state.source || state.zone || state.keyword || state.onlySgmm || state.tab !== 'all');
+      document.getElementById('clearBtn').classList.toggle('visible', dirty);
+      document.getElementById('clearSearchBtn').classList.toggle('visible', Boolean(state.query));
+      document.getElementById('sgmmBtn').classList.toggle('active', state.onlySgmm);
+
+      const container = document.getElementById('listContainer');
+      if (jobs.length === 0) {
+        container.innerHTML =
+          '<div class="empty"><strong>Sin resultados con los filtros actuales</strong>Prueba limpiar los filtros o ejecutar <code>npm run scan</code>.</div>';
+        return;
+      }
+
+      container.innerHTML = jobs
+        .map((job) => {
+          const isSaved = flags.saved.has(job.id);
+          const isApplied = flags.applied.has(job.id);
+          const isHidden = flags.hidden.has(job.id);
+
+          const pills = [];
+          if (job.preferredMatches.length > 0) {
+            pills.push('<span class="pill pill-sgmm">★ ' + esc(job.preferredMatches[0]) + '</span>');
+          }
+          if (job.modality === 'Remoto') {
+            pills.push('<span class="pill pill-blue">Remoto</span>');
+          } else if (job.modality) {
+            pills.push('<span class="pill pill-neutral">' + esc(job.modality) + '</span>');
+          }
+          if (job.salary) {
+            pills.push('<span class="pill pill-salary">' + esc(job.salary) + '</span>');
+          }
+
+          const kws = job.matchedKeywords
+            .slice(0, 3)
+            .map((k) => '<span class="kw-tag">' + esc(k) + '</span>')
+            .join('');
+
+          return (
+            '<article class="job-row ' + (isApplied ? 'is-applied' : '') + '">' +
+              '<div class="job-main">' +
+                '<div class="job-line-1">' +
+                  '<a class="job-title" href="' + esc(job.url) + '" target="_blank" rel="noopener noreferrer">' + esc(job.title) + '</a>' +
+                  pills.join('') +
+                '</div>' +
+                '<div class="job-line-2">' +
+                  '<span class="company-name">' + esc(job.company) + '</span>' +
+                  '<span class="sep">·</span>' +
+                  '<span>' + esc(job.location) + '</span>' +
+                  '<span class="sep">·</span>' +
+                  '<span>' + esc(job.sourceLabel) + '</span>' +
+                  (kws ? '<span class="sep">·</span>' + kws : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="job-actions">' +
+                '<span class="date-text">' + esc(shortDate(job.firstSeenAt)) + '</span>' +
+                '<button class="icon-btn ' + (isSaved ? 'saved' : '') + '" data-save="' + job.id + '" title="' + (isSaved ? 'Quitar de guardadas' : 'Guardar') + '">' + (isSaved ? '♥' : '♡') + '</button>' +
+                '<button class="icon-btn ' + (isApplied ? 'applied' : '') + '" data-apply="' + job.id + '" title="' + (isApplied ? 'Marcar como no postulada' : 'Marcar postulada') + '">✓</button>' +
+                '<button class="icon-btn" data-hide="' + job.id + '" title="' + (isHidden ? 'Restaurar' : 'Ocultar') + '">' + (isHidden ? '↺' : '×') + '</button>' +
+                '<a class="open-btn" href="' + esc(job.url) + '" target="_blank" rel="noopener noreferrer">Abrir ↗</a>' +
+              '</div>' +
+            '</article>'
+          );
+        })
+        .join('');
+    }
+
+    function resetFilters() {
+      state.query = '';
+      state.source = '';
+      state.zone = '';
+      state.keyword = '';
+      state.onlySgmm = false;
+      state.tab = 'all';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('sourceSelect').value = '';
+      document.getElementById('zoneSelect').value = '';
+      document.getElementById('keywordSelect').value = '';
+      render();
+    }
+
+    const updated = new Date(DATA.generatedAt).toLocaleString('es-MX', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    document.getElementById('headerMeta').textContent = DATA.badgeText
+      ? DATA.badgeText + ' · ' + DATA.total + ' vacantes'
+      : DATA.total + ' vacantes · ' + updated;
+
+    function downloadVisibleCsv() {
+      const jobs = filterJobs();
+      const escCsv = (val) => {
+        const s = val == null ? '' : String(val);
+        return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      };
+      const rows = [
+        ['titulo', 'empresa', 'portal', 'ubicacion', 'modalidad', 'salario', 'keywords', 'beneficios', 'url'].join(','),
+        ...jobs.map((j) =>
+          [
+            j.title,
+            j.company,
+            j.sourceLabel,
+            j.location,
+            j.modality,
+            j.salary || '',
+            j.matchedKeywords.join('; '),
+            j.preferredMatches.join('; '),
+            j.url,
+          ].map(escCsv).join(','),
+        ),
+      ];
+      const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vacantes-jbsfinder.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportCsvBtn').addEventListener('click', downloadVisibleCsv);
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.query = e.target.value;
+      render();
+    });
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      state.query = '';
+      document.getElementById('searchInput').value = '';
+      render();
+    });
+    document.getElementById('sourceSelect').addEventListener('change', (e) => {
+      state.source = e.target.value;
+      render();
+    });
+    document.getElementById('zoneSelect').addEventListener('change', (e) => {
+      state.zone = e.target.value;
+      render();
+    });
+    document.getElementById('keywordSelect').addEventListener('change', (e) => {
+      state.keyword = e.target.value;
+      render();
+    });
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      render();
+    });
+    document.getElementById('sgmmBtn').addEventListener('click', () => {
+      state.onlySgmm = !state.onlySgmm;
+      render();
+    });
+    document.getElementById('clearBtn').addEventListener('click', resetFilters);
+
+    document.getElementById('statusTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      state.tab = btn.dataset.tab;
+      render();
+    });
+
+    document.addEventListener('click', (e) => {
+      const saveBtn = e.target.closest('[data-save]');
+      if (saveBtn) {
+        const id = Number(saveBtn.dataset.save);
+        if (flags.saved.has(id)) flags.saved.delete(id);
+        else flags.saved.add(id);
+        saveFlags();
+        render();
+        return;
+      }
+
+      const applyBtn = e.target.closest('[data-apply]');
+      if (applyBtn) {
+        const id = Number(applyBtn.dataset.apply);
+        if (flags.applied.has(id)) flags.applied.delete(id);
+        else flags.applied.add(id);
+        saveFlags();
+        render();
+        return;
+      }
+
+      const hideBtn = e.target.closest('[data-hide]');
+      if (hideBtn) {
+        const id = Number(hideBtn.dataset.hide);
+        if (flags.hidden.has(id)) flags.hidden.delete(id);
+        else flags.hidden.add(id);
+        saveFlags();
+        render();
+      }
+    });
+
+    populateSelects();
+    render();
+  </script>
+</body>
+</html>
